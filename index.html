@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trạm quần áo. Chạm yêu thương</title>
+<meta name="claude:search" content="Bản demo trang tìm trạm thu quần áo cũ cho chuyến từ thiện Quảng Trị của đoàn Thanh Xuân. Người xem chọn khu vực, xem trạm gần nhất và mở Google Maps để chỉ đường. Giao diện xanh đậm và vàng, dữ liệu trạm là mẫu.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* layout: một cột cho điện thoại; hero xanh -> tìm trạm -> hướng dẫn -> tuyển trạm */
+:root{--navy:#0f2a5c;--yellow:#ffc830;--paper:#f4f6fb;--card:#fff;--ink:#14213d;--muted:#5a6580;--line:#dde2ee;--ok:#17734a;--warn:#96590a;--off:#6b7285;--font:"Be Vietnam Pro",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--font)}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.demo{background:var(--yellow);color:var(--navy);text-align:center;font-weight:600;font-size:13px;padding:7px 16px}
+header{background:var(--navy);color:#fff;padding:28px 0 32px}
+.org{color:var(--yellow);font-weight:600;font-size:14px}
+h1{font-size:34px;line-height:1.15;font-weight:800;margin:8px 0 12px;text-wrap:balance}
+h1 span{color:var(--yellow);display:block}
+header p{color:#d5def2;max-width:46ch}
+.dates{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.dates div{flex:1;min-width:140px;border:1px solid #ffffff33;border-radius:12px;padding:10px 14px}
+.dates small{display:block;color:#b9c6e4}
+.dates b{font-size:17px}
+h2{font-size:21px;font-weight:800;color:var(--navy);margin:28px 0 12px;text-wrap:balance}
+button,.btn{font:600 14px var(--font);border-radius:10px;border:1.5px solid var(--navy);background:var(--card);color:var(--navy);padding:10px 14px;cursor:pointer;text-decoration:none;text-align:center;display:inline-block}
+.primary{background:var(--navy);color:#fff}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+#gps{width:100%;background:var(--yellow);border-color:var(--yellow);font-size:16px;padding:14px}
+#msg{font-size:13px;color:var(--muted);margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{border-color:var(--line);border-radius:99px;font-weight:500;padding:7px 14px}
+.chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+#map{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0}
+#map text{font:600 11px var(--font);fill:var(--ink)}
+#list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card.near{border:2px solid var(--navy)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+h3{font-size:17px;color:var(--navy)}
+.pill{font-size:12px;font-weight:600;white-space:nowrap;border:1px solid currentColor;border-radius:99px;padding:2px 9px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.off{color:var(--off)}
+.dist{font-size:13px;font-weight:600;color:var(--warn);margin-top:2px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 14px;font-size:14px}
+dt{color:var(--muted)}
+.actions{display:flex;gap:8px}
+.actions>*{flex:1}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+ul{padding-left:18px;margin-top:6px}
+.join{background:var(--navy);color:#fff;border-radius:16px;padding:20px;margin:28px 0}
+.join h2{color:#fff;margin:0 0 6px}
+.join button{margin-top:14px;background:var(--yellow);border-color:var(--yellow)}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:0 0 28px}
+dialog{border:0;border-radius:14px;padding:20px;max-width:min(360px,90vw);margin:auto;color:var(--ink)}
+dialog::backdrop{background:#0f2a5caa}
+dialog button{margin-top:14px;width:100%}
+.photo{margin-top:12px;border:1.5px dashed var(--line);border-radius:14px;height:140px;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:12px}
+</style>
+</head>
+<body>
+<div class="demo">Bản demo: trạm, địa chỉ và số liên hệ đều là dữ liệu mẫu</div>
+<header><div class="wrap">
+  <div class="org">Đoàn tình nguyện Thanh Xuân</div>
+  <h1>Trạm quần áo. <span>Chạm yêu thương.</span></h1>
+  <p>Gửi quần áo cũ đến trạm gần bạn. Tụi mình sẽ gom về kho và mang đến Quảng Trị.</p>
+  <div class="dates">
+    <div><small>Trạm nhận đồ đến hết</small><b>10/01/2027</b><small id="left"></small></div>
+    <div><small>Ngày đi Quảng Trị</small><b>15–17/01/2027</b></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <h2>Chuyến đi này</h2>
+  <p>Từ 15 đến 17/01/2027, đoàn Thanh Xuân đến Quảng Trị. Tụi mình muốn mang theo quần áo, sách vở và những món đồ còn dùng tốt, để chuyến đi thêm ấm áp.</p>
+  <div class="photo">Chỗ đặt ảnh hoạt động của đoàn</div>
+
+  <h2>Ba cách gửi đồ</h2>
+  <ul>
+    <li><b>Mang đến trạm</b> trong giờ nhận.</li>
+    <li><b>Ship đến trạm</b> (Grab, Ahamove, bưu điện). Bạn trả phí và nhắn người giữ trạm trước.</li>
+    <li><b>Gửi thẳng về kho</b> của đoàn tại TP.HCM.</li>
+  </ul>
+
+  <h2>Tìm trạm gần bạn</h2>
+  <button id="gps">Dùng vị trí của tôi</button>
+  <p id="msg">Hoặc chọn khu vực bạn đang ở:</p>
+  <div class="chips" id="chips"></div>
+  <svg id="map" viewBox="0 0 360 230" role="img" aria-label="Sơ đồ vị trí các trạm"></svg>
+  <div id="list"></div>
+
+  <h2>Gửi thẳng về kho</h2>
+  <div class="card"><h3>Kho đoàn Thanh Xuân</h3>
+    <dl><dt>Địa chỉ</dt><dd>Địa chỉ kho mẫu, TP.HCM</dd><dt>Liên hệ</dt><dd>Điều phối viên (mẫu) · 09xx xxx xxx</dd></dl>
+    <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Th%C3%A0nh+ph%E1%BB%91+H%E1%BB%93+Ch%C3%AD+Minh">Chỉ đường</a><button data-call="zalo">Nhắn Zalo</button><button data-call="tel">Gọi</button></div>
+  </div>
+
+  <h2>Trước khi gửi đồ</h2>
+  <div class="guide">
+    <div class="card"><h3 class="ok">Tụi mình nhận</h3><ul><li>Quần áo còn mặc được</li><li>Áo ấm, áo khoác, chăn mỏng</li><li>Quần áo trẻ em</li><li>Sách vở, đồ dùng học tập</li><li>Giày dép, balo còn dùng tốt</li></ul></div>
+    <div class="card"><h3 class="warn">Xin đừng gửi</h3><ul><li>Đồ rách, ố bẩn, ẩm mốc</li><li>Đồ lót đã qua sử dụng</li><li>Đồ bơi, đồ ngủ quá mỏng</li></ul></div>
+  </div>
+  <p style="margin-top:12px">Giặt sạch, phơi khô, gấp gọn và ghi ngoài túi: <b>nam, nữ hay trẻ em</b>.</p>
+
+  <div class="join">
+    <h2>Thành viên đoàn: khu bạn chưa có trạm?</h2>
+    <p>Tụi mình đang cần thêm bạn giữ trạm. Chỉ cần một góc nhỏ để đồ và vài khung giờ nhận trong tuần.</p>
+    <button id="join">Nhận làm trạm</button>
+  </div>
+</main>
+<footer class="wrap">Đoàn tình nguyện Thanh Xuân · Chuyến đi Quảng Trị 2027</footer>
+
+<dialog id="dlg"><p id="dlgtext"></p><button class="primary" id="close">Đã hiểu</button></dialog>
+
+<script>
+const AREAS=[["Gò Vấp",10.838,106.665],["Bình Thạnh",10.811,106.709],["Thủ Đức",10.850,106.772],["Tân Bình",10.801,106.652],["Quận 3",10.784,106.684],["Quận 7",10.734,106.722]];
+const CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQrX0WaYLCHzCMbb4WxrXxoJ5HmiRRMxnwFAvB2rNgz9Diubf2AnsYiCYCkP3dMrPaTwPtyYLqQe5uT/pub?gid=1471962848&single=true&output=csv";
+let S=[];
+const ST={ok:"Đang nhận",warn:"Sắp đầy",off:"Tạm đóng"};
+const $=i=>document.getElementById(i);
+let here=null,area=null,note="Đang tải danh sách trạm…";
+const esc=t=>t.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function parseCSV(t){
+  const rows=[];let row=[],v="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
+    else if(c==='"')q=true;
+    else if(c===","){row.push(v);v=""}
+    else if(c==="\n"){row.push(v);rows.push(row);row=[];v=""}
+    else if(c!=="\r")v+=c}
+  if(v||row.length){row.push(v);rows.push(row)}
+  return rows;
+}
+function toStations(text){
+  const[head,...rows]=parseCSV(text.replace(/^\uFEFF/,""));
+  const names=head.map(h=>h.trim());
+  if(!names.includes("ten_tram")||!names.includes("cong_khai"))throw new Error("Sai tên cột");
+  return rows.map(r=>Object.fromEntries(names.map((h,i)=>[h,(r[i]||"").trim().normalize("NFC")])))
+    .filter(o=>o.ten_tram&&o.cong_khai==="Có")
+    .map(o=>{const m=o.toa_do.match(/^\(?\s*(-?\d+\.\d+)\s*[,;]\s*(-?\d+\.\d+)/);
+      return{n:o.ten_tram,a:o.khu_vuc,addr:o.dia_chi,lat:m?+m[1]:null,lng:m?+m[2]:null,h:o.gio_nhan,p:o.nguoi_giu,tel:o.so_dien_thoai,
+        s:o.trang_thai==="Đang nhận"?"ok":o.trang_thai==="Sắp đầy"?"warn":"off"}});
+}
+function actions(s){
+  if(s.s==="off")return"";
+  const num=s.tel.replace(/[\s.\-]/g,""),real=/^(0|\+84)\d{9}$/.test(num);
+  const dest=s.lat===null?encodeURIComponent(s.addr):s.lat+","+s.lng;
+  return `<div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${dest}">Chỉ đường</a>`+
+    (real?`<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${num.replace("+84","0")}">Zalo</a><a class="btn" href="tel:${num}">Gọi</a>`
+         :`<button data-call="zalo">Zalo</button><button data-call="tel">Gọi</button>`)+`</div>`;
+}
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.hypot(x,y)*6371};
+function draw(){
+  const list=S.map(s=>({...s,d:here&&s.lat!==null?km(here[0],here[1],s.lat,s.lng):null}));
+  list.sort((a,b)=>(a.s==="off")-(b.s==="off")||(here?(a.d??1e9)-(b.d??1e9):0));
+  const near=here&&list[0]&&list[0].d!==null&&list[0].s!=="off"?list[0]:null;
+  $("list").innerHTML=note?`<p class="card">${note}</p>`:list.map((s,i)=>`<article class="card${near&&i===0?" near":""}">
+    <div class="top"><h3>${esc(s.n)}</h3><span class="pill ${s.s}">${ST[s.s]}</span></div>
+    ${s.d!==null?`<p class="dist">${near&&i===0?"Gần bạn nhất · ":""}khoảng ${s.d.toFixed(1)} km đường chim bay</p>`:""}
+    <dl><dt>Địa chỉ</dt><dd>${esc(s.addr)}</dd><dt>Giờ nhận</dt><dd>${esc(s.h)}</dd><dt>Liên hệ</dt><dd>${esc(s.p)} · ${esc(s.tel)}</dd></dl>
+    ${actions(s)}
+  </article>`).join("");
+  const pts=S.filter(s=>s.lat!==null).map(s=>[s.lat,s.lng]);
+  if(here)pts.push(here);
+  const lats=pts.map(p=>p[0]),lngs=pts.map(p=>p[1]);
+  const lo=[Math.min(...lats),Math.min(...lngs)],hi=[Math.max(...lats),Math.max(...lngs)];
+  const px=(lat,lng)=>[35+(lng-lo[1])/(hi[1]-lo[1]||1)*290,195-(lat-lo[0])/(hi[0]-lo[0]||1)*145];
+  let g=S.filter(s=>s.lat!==null).map(s=>{const[x,y]=px(s.lat,s.lng),n=near&&s.n===near.n;return `<circle cx="${x}" cy="${y}" r="${n?11:7}" fill="${n?"#ffc830":s.s==="off"?"#9aa1b1":"#0f2a5c"}" stroke="#0f2a5c" stroke-width="2"/><text x="${x}" y="${y+22}" text-anchor="middle">${esc(s.a)}</text>`}).join("");
+  if(here){const[x,y]=px(here[0],here[1]);g+=`<rect x="${x-6}" y="${y-22}" width="12" height="12" fill="#d9480f"/><text x="${x}" y="${y-27}" text-anchor="middle">Bạn</text>`}
+  $("map").innerHTML=pts.length?`<text x="12" y="18">Sơ đồ minh họa</text>`+g:"";
+  document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",b.textContent===area));
+}
+AREAS.forEach(([n,lat,lng])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{area=n;here=[lat,lng];$("msg").textContent="Đang xếp trạm theo khu vực "+n+".";draw()};$("chips").append(b)});
+$("gps").onclick=()=>{
+  const fail=()=>$("msg").textContent="Chưa lấy được vị trí của bạn. Bạn chọn khu vực bên dưới nhé:";
+  if(!navigator.geolocation)return fail();
+  navigator.geolocation.getCurrentPosition(p=>{area=null;here=[p.coords.latitude,p.coords.longitude];$("msg").textContent="Đang xếp trạm theo vị trí của bạn.";draw()},fail,{timeout:6000});
+};
+const pop=t=>{$("dlgtext").textContent=t;$("dlg").showModal()};
+document.querySelector("main").addEventListener("click",e=>{const c=e.target.dataset.call;if(c)pop(c==="zalo"?"Trang thật sẽ mở khung chat Zalo.":"Trang thật sẽ mở cuộc gọi.")});
+$("join").onclick=()=>pop("Trang thật sẽ mở Zalo của điều phối viên để bạn nhận làm trạm.");
+$("close").onclick=()=>$("dlg").close();
+const d=Math.ceil((new Date("2027-01-10T23:59:59+07:00")-Date.now())/864e5)-1;
+$("left").textContent=d>0?`Còn ${d} ngày`:d===0?"Hôm nay là hạn cuối":"Đã hết hạn nhận";
+draw();
+fetch(CSV_URL).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>{
+  S=toStations(t);note=S.length?"":"Chưa có trạm nào được công khai. Bạn quay lại sau nhé.";
+  if(!S.some(s=>s.n.includes("(mẫu)")))document.querySelector(".demo").textContent="Gửi đồ trước hết ngày 10/01/2027";
+  draw();
+}).catch(()=>{note="Chưa tải được danh sách trạm. Bạn thử tải lại trang nhé.";draw()});
+</script>
+</body>
+</html>
