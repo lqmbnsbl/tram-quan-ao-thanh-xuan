@@ -36,6 +36,8 @@ button,.btn{font:600 14px var(--font);border-radius:10px;border:1.5px solid var(
 #map .fail{padding:20px;color:var(--muted)}
 .maplibregl-popup-content{font:400 13px/1.45 var(--font);color:var(--ink)}
 .pin-card{cursor:pointer}
+.tag{font:600 12px var(--font);color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap;pointer-events:none}
+.tag.me{background:#d9480f;border-color:#d9480f;color:#fff}
 #list{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .card.near{border:2px solid var(--navy)}
@@ -178,6 +180,10 @@ try{
     locale:{"CooperativeGesturesHandler.WindowsHelpText":"Giữ Ctrl và lăn chuột để phóng to","CooperativeGesturesHandler.MacHelpText":"Giữ ⌘ và lăn chuột để phóng to","CooperativeGesturesHandler.MobileHelpText":"Dùng hai ngón để di chuyển bản đồ"}});
   map.addControl(new maplibregl.NavigationControl({showCompass:false}));
 }catch(e){$("map").innerHTML='<p class="fail">Thiết bị này không hiện được bản đồ. Danh sách trạm bên dưới vẫn dùng bình thường.</p>'}
+function tag(text,lng,lat,cls){
+  const el=document.createElement("div");el.className=cls;el.textContent=text;
+  markers.push(new maplibregl.Marker({element:el,anchor:"top"}).setLngLat([lng,lat]).addTo(map));
+}
 function drawMap(list,near){
   if(!map)return;
   markers.forEach(m=>m.remove());markers=[];popups=[];
@@ -186,12 +192,12 @@ function drawMap(list,near){
     if(s.lat===null)return;
     const pop=new maplibregl.Popup({offset:32}).setHTML(`<b>${esc(s.n)}</b><br>${ST[s.s]} · ${esc(s.h)}`+(s.s==="off"?"":`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}">Chỉ đường</a>`));
     const m=new maplibregl.Marker({color:near&&i===0?"#ffc830":s.s==="off"?"#9aa1b1":"#0f2a5c"}).setLngLat([s.lng,s.lat]).setPopup(pop).addTo(map);
-    markers.push(m);popups[i]=m;box.extend([s.lng,s.lat]);
+    markers.push(m);popups[i]=m;tag(s.a,s.lng,s.lat,"tag");box.extend([s.lng,s.lat]);
   });
   if(here){
     markers.push(new maplibregl.Marker({color:"#d9480f"}).setLngLat([here[1],here[0]]).setPopup(new maplibregl.Popup({offset:32}).setText("Bạn ở đây")).addTo(map));
-    if(near){box.setNorthEast([here[1],here[0]]);box.setSouthWest([here[1],here[0]]);box.extend([near.lng,near.lat])}
-    else box.extend([here[1],here[0]]);
+    tag("Bạn",here[1],here[0],"tag me");
+    box.extend([here[1],here[0]]);
   }
   if(!box.isEmpty())map.fitBounds(box,{padding:60,maxZoom:14,duration:600});
 }
@@ -199,7 +205,7 @@ $("list").addEventListener("click",e=>{
   if(e.target.closest("a,button"))return;
   const c=e.target.closest("[data-i]"),m=c&&popups[c.dataset.i];
   if(!m)return;
-  markers.forEach(x=>x.getPopup().isOpen()&&x.togglePopup());
+  markers.forEach(x=>x.getPopup()?.isOpen()&&x.togglePopup());
   map.flyTo({center:m.getLngLat(),zoom:14});m.togglePopup();
   $("map").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
@@ -220,7 +226,7 @@ AREAS.forEach(([n,lat,lng])=>{const b=document.createElement("button");b.textCon
 $("gps").onclick=()=>{
   const fail=()=>$("msg").textContent="Chưa lấy được vị trí của bạn. Bạn chọn khu vực bên dưới nhé:";
   if(!navigator.geolocation)return fail();
-  navigator.geolocation.getCurrentPosition(p=>{area=null;here=[p.coords.latitude,p.coords.longitude];$("msg").textContent="Đang xếp trạm theo vị trí của bạn.";draw()},fail,{timeout:6000});
+  navigator.geolocation.getCurrentPosition(p=>{area=null;here=[p.coords.latitude,p.coords.longitude];$("msg").textContent="Đang xếp trạm theo vị trí của bạn.";draw();$("map").scrollIntoView({behavior:"smooth",block:"nearest"})},fail,{timeout:6000});
 };
 const pop=t=>{$("dlgtext").textContent=t;$("dlg").showModal()};
 document.querySelector("main").addEventListener("click",e=>{const c=e.target.dataset.call;if(c)pop(c==="zalo"?"Trang thật sẽ mở khung chat Zalo.":"Trang thật sẽ mở cuộc gọi.")});
