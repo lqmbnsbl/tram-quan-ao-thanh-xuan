@@ -6,6 +6,7 @@
 <title>Trạm quần áo. Chạm yêu thương</title>
 <meta name="claude:search" content="Bản demo trang tìm trạm thu quần áo cũ cho chuyến từ thiện Quảng Trị của đoàn Thanh Xuân. Người xem chọn khu vực, xem trạm gần nhất và mở Google Maps để chỉ đường. Giao diện xanh đậm và vàng, dữ liệu trạm là mẫu.">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
 /* layout: một cột cho điện thoại; hero xanh -> tìm trạm -> hướng dẫn -> tuyển trạm */
 :root{--navy:#0f2a5c;--yellow:#ffc830;--paper:#f4f6fb;--card:#fff;--ink:#14213d;--muted:#5a6580;--line:#dde2ee;--ok:#17734a;--warn:#96590a;--off:#6b7285;--font:"Be Vietnam Pro",system-ui,sans-serif;color-scheme:light}
@@ -31,8 +32,10 @@ button,.btn{font:600 14px var(--font);border-radius:10px;border:1.5px solid var(
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button{border-color:var(--line);border-radius:99px;font-weight:500;padding:7px 14px}
 .chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
-#map{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0}
-#map text{font:600 11px var(--font);fill:var(--ink)}
+#map{height:320px;border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden;background:#e8ecf4}
+#map .fail{padding:20px;color:var(--muted)}
+.maplibregl-popup-content{font:400 13px/1.45 var(--font);color:var(--ink)}
+.pin-card{cursor:pointer}
 #list{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .card.near{border:2px solid var(--navy)}
@@ -55,6 +58,20 @@ dialog{border:0;border-radius:14px;padding:20px;max-width:min(360px,90vw);margin
 dialog::backdrop{background:#0f2a5caa}
 dialog button{margin-top:14px;width:100%}
 .photo{margin-top:12px;border:1.5px dashed var(--line);border-radius:14px;height:140px;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:12px}
+@media (min-width:900px){
+.wrap{max-width:1120px;padding:0 24px}
+header{padding:48px 0 52px}
+header .wrap{display:grid;grid-template-columns:1.4fr 1fr;column-gap:48px;align-items:end}
+header .wrap>:not(.dates){grid-column:1}
+h1{font-size:48px}
+.dates{grid-column:2;grid-row:1/span 3;margin:0}
+h2{font-size:25px;margin:40px 0 16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.photo{height:100%;min-height:200px;margin-top:40px}
+.finder{display:grid;grid-template-columns:420px 1fr;gap:24px;align-items:start;margin-top:16px}
+#gps{width:420px}
+.finder #map{order:2;position:sticky;top:16px;height:calc(100vh - 32px);max-height:720px;margin:0}
+}
 </style>
 </head>
 <body>
@@ -70,36 +87,41 @@ dialog button{margin-top:14px;width:100%}
 </div></header>
 
 <main class="wrap">
+  <div class="two"><div>
   <h2>Chuyến đi này</h2>
   <p>Từ 15 đến 17/01/2027, đoàn Thanh Xuân đến Quảng Trị. Tụi mình muốn mang theo quần áo, sách vở và những món đồ còn dùng tốt, để chuyến đi thêm ấm áp.</p>
-  <div class="photo">Chỗ đặt ảnh hoạt động của đoàn</div>
-
   <h2>Ba cách gửi đồ</h2>
   <ul>
     <li><b>Mang đến trạm</b> trong giờ nhận.</li>
     <li><b>Ship đến trạm</b> (Grab, Ahamove, bưu điện). Bạn trả phí và nhắn người giữ trạm trước.</li>
     <li><b>Gửi thẳng về kho</b> của đoàn tại TP.HCM.</li>
   </ul>
+  </div><div class="photo">Chỗ đặt ảnh hoạt động của đoàn</div></div>
 
   <h2>Tìm trạm gần bạn</h2>
   <button id="gps">Dùng vị trí của tôi</button>
   <p id="msg">Hoặc chọn khu vực bạn đang ở:</p>
   <div class="chips" id="chips"></div>
-  <svg id="map" viewBox="0 0 360 230" role="img" aria-label="Sơ đồ vị trí các trạm"></svg>
-  <div id="list"></div>
+  <div class="finder">
+    <div id="map" aria-label="Bản đồ các trạm"></div>
+    <div id="list"></div>
+  </div>
 
+  <div class="two"><div>
   <h2>Gửi thẳng về kho</h2>
   <div class="card"><h3>Kho đoàn Thanh Xuân</h3>
     <dl><dt>Địa chỉ</dt><dd>Địa chỉ kho mẫu, TP.HCM</dd><dt>Liên hệ</dt><dd>Điều phối viên (mẫu) · 09xx xxx xxx</dd></dl>
     <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Th%C3%A0nh+ph%E1%BB%91+H%E1%BB%93+Ch%C3%AD+Minh">Chỉ đường</a><button data-call="zalo">Nhắn Zalo</button><button data-call="tel">Gọi</button></div>
   </div>
 
+  </div><div>
   <h2>Trước khi gửi đồ</h2>
   <div class="guide">
     <div class="card"><h3 class="ok">Tụi mình nhận</h3><ul><li>Quần áo còn mặc được</li><li>Áo ấm, áo khoác, chăn mỏng</li><li>Quần áo trẻ em</li><li>Sách vở, đồ dùng học tập</li><li>Giày dép, balo còn dùng tốt</li></ul></div>
     <div class="card"><h3 class="warn">Xin đừng gửi</h3><ul><li>Đồ rách, ố bẩn, ẩm mốc</li><li>Đồ lót đã qua sử dụng</li><li>Đồ bơi, đồ ngủ quá mỏng</li></ul></div>
   </div>
   <p style="margin-top:12px">Giặt sạch, phơi khô, gấp gọn và ghi ngoài túi: <b>nam, nữ hay trẻ em</b>.</p>
+  </div></div>
 
   <div class="join">
     <h2>Thành viên đoàn: khu bạn chưa có trạm?</h2>
@@ -111,6 +133,7 @@ dialog button{margin-top:14px;width:100%}
 
 <dialog id="dlg"><p id="dlgtext"></p><button class="primary" id="close">Đã hiểu</button></dialog>
 
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const AREAS=[["Gò Vấp",10.838,106.665],["Bình Thạnh",10.811,106.709],["Thủ Đức",10.850,106.772],["Tân Bình",10.801,106.652],["Quận 3",10.784,106.684],["Quận 7",10.734,106.722]];
 const CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQrX0WaYLCHzCMbb4WxrXxoJ5HmiRRMxnwFAvB2rNgz9Diubf2AnsYiCYCkP3dMrPaTwPtyYLqQe5uT/pub?gid=1471962848&single=true&output=csv";
@@ -149,24 +172,48 @@ function actions(s){
          :`<button data-call="zalo">Zalo</button><button data-call="tel">Gọi</button>`)+`</div>`;
 }
 const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.hypot(x,y)*6371};
+let map=null,markers=[],popups=[];
+try{
+  map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[106.70,10.79],zoom:10.5,cooperativeGestures:true,
+    locale:{"CooperativeGesturesHandler.WindowsHelpText":"Giữ Ctrl và lăn chuột để phóng to","CooperativeGesturesHandler.MacHelpText":"Giữ ⌘ và lăn chuột để phóng to","CooperativeGesturesHandler.MobileHelpText":"Dùng hai ngón để di chuyển bản đồ"}});
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+}catch(e){$("map").innerHTML='<p class="fail">Thiết bị này không hiện được bản đồ. Danh sách trạm bên dưới vẫn dùng bình thường.</p>'}
+function drawMap(list,near){
+  if(!map)return;
+  markers.forEach(m=>m.remove());markers=[];popups=[];
+  const box=new maplibregl.LngLatBounds();
+  list.forEach((s,i)=>{
+    if(s.lat===null)return;
+    const pop=new maplibregl.Popup({offset:32}).setHTML(`<b>${esc(s.n)}</b><br>${ST[s.s]} · ${esc(s.h)}`+(s.s==="off"?"":`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}">Chỉ đường</a>`));
+    const m=new maplibregl.Marker({color:near&&i===0?"#ffc830":s.s==="off"?"#9aa1b1":"#0f2a5c"}).setLngLat([s.lng,s.lat]).setPopup(pop).addTo(map);
+    markers.push(m);popups[i]=m;box.extend([s.lng,s.lat]);
+  });
+  if(here){
+    markers.push(new maplibregl.Marker({color:"#d9480f"}).setLngLat([here[1],here[0]]).setPopup(new maplibregl.Popup({offset:32}).setText("Bạn ở đây")).addTo(map));
+    if(near){box.setNorthEast([here[1],here[0]]);box.setSouthWest([here[1],here[0]]);box.extend([near.lng,near.lat])}
+    else box.extend([here[1],here[0]]);
+  }
+  if(!box.isEmpty())map.fitBounds(box,{padding:60,maxZoom:14,duration:600});
+}
+$("list").addEventListener("click",e=>{
+  if(e.target.closest("a,button"))return;
+  const c=e.target.closest("[data-i]"),m=c&&popups[c.dataset.i];
+  if(!m)return;
+  markers.forEach(x=>x.getPopup().isOpen()&&x.togglePopup());
+  map.flyTo({center:m.getLngLat(),zoom:14});m.togglePopup();
+  $("map").scrollIntoView({behavior:"smooth",block:"nearest"});
+});
 function draw(){
   const list=S.map(s=>({...s,d:here&&s.lat!==null?km(here[0],here[1],s.lat,s.lng):null}));
   list.sort((a,b)=>(a.s==="off")-(b.s==="off")||(here?(a.d??1e9)-(b.d??1e9):0));
   const near=here&&list[0]&&list[0].d!==null&&list[0].s!=="off"?list[0]:null;
-  $("list").innerHTML=note?`<p class="card">${note}</p>`:list.map((s,i)=>`<article class="card${near&&i===0?" near":""}">
+  $("list").innerHTML=note?`<p class="card">${note}</p>`:list.map((s,i)=>`<article class="card pin-card${near&&i===0?" near":""}" data-i="${i}">
     <div class="top"><h3>${esc(s.n)}</h3><span class="pill ${s.s}">${ST[s.s]}</span></div>
     ${s.d!==null?`<p class="dist">${near&&i===0?"Gần bạn nhất · ":""}khoảng ${s.d.toFixed(1)} km đường chim bay</p>`:""}
     <dl><dt>Địa chỉ</dt><dd>${esc(s.addr)}</dd><dt>Giờ nhận</dt><dd>${esc(s.h)}</dd><dt>Liên hệ</dt><dd>${esc(s.p)} · ${esc(s.tel)}</dd></dl>
     ${actions(s)}
   </article>`).join("");
-  const pts=S.filter(s=>s.lat!==null).map(s=>[s.lat,s.lng]);
-  if(here)pts.push(here);
-  const lats=pts.map(p=>p[0]),lngs=pts.map(p=>p[1]);
-  const lo=[Math.min(...lats),Math.min(...lngs)],hi=[Math.max(...lats),Math.max(...lngs)];
-  const px=(lat,lng)=>[35+(lng-lo[1])/(hi[1]-lo[1]||1)*290,195-(lat-lo[0])/(hi[0]-lo[0]||1)*145];
-  let g=S.filter(s=>s.lat!==null).map(s=>{const[x,y]=px(s.lat,s.lng),n=near&&s.n===near.n;return `<circle cx="${x}" cy="${y}" r="${n?11:7}" fill="${n?"#ffc830":s.s==="off"?"#9aa1b1":"#0f2a5c"}" stroke="#0f2a5c" stroke-width="2"/><text x="${x}" y="${y+22}" text-anchor="middle">${esc(s.a)}</text>`}).join("");
-  if(here){const[x,y]=px(here[0],here[1]);g+=`<rect x="${x-6}" y="${y-22}" width="12" height="12" fill="#d9480f"/><text x="${x}" y="${y-27}" text-anchor="middle">Bạn</text>`}
-  $("map").innerHTML=pts.length?`<text x="12" y="18">Sơ đồ minh họa</text>`+g:"";
+  drawMap(list,near);
   document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",b.textContent===area));
 }
 AREAS.forEach(([n,lat,lng])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{area=n;here=[lat,lng];$("msg").textContent="Đang xếp trạm theo khu vực "+n+".";draw()};$("chips").append(b)});
