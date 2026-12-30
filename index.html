@@ -32,7 +32,7 @@ button,.btn{font:600 14px var(--font);border-radius:10px;border:1.5px solid var(
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button{border-color:var(--line);border-radius:99px;font-weight:500;padding:7px 14px}
 .chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
-#map{height:320px;border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden;background:#e8ecf4}
+#map{height:380px;border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden;background:#e8ecf4}
 #map .fail{padding:20px;color:var(--muted)}
 .maplibregl-popup-content{font:400 13px/1.45 var(--font);color:var(--ink)}
 .pin-card{cursor:pointer}
@@ -199,7 +199,7 @@ function drawMap(list,near){
     tag("Bạn",here[1],here[0],"tag me");
     box.extend([here[1],here[0]]);
   }
-  if(!box.isEmpty())map.fitBounds(box,{padding:60,maxZoom:14,duration:600});
+  if(!box.isEmpty())map.fitBounds(box,{padding:{top:50,right:55,left:45,bottom:85},maxZoom:14,duration:600});
 }
 $("list").addEventListener("click",e=>{
   if(e.target.closest("a,button"))return;
