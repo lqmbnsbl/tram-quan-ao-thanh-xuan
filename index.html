@@ -28,6 +28,7 @@ h1{font-size:clamp(25px,7.4vw,52px);line-height:1.22;font-weight:800;margin:6px 
 .big{font-size:26px;font-weight:800}
 .go{margin-top:16px;padding:14px 28px;font-size:16px}
 .small{font-size:13px;margin-top:8px}
+footer a{color:var(--navy);font-weight:600;display:inline-block;margin:6px 0 14px}
 .motto{color:var(--navy);font-weight:800;font-size:16px;margin-bottom:6px}
 blockquote{background:var(--sky);color:var(--navy);border-left:5px solid var(--earth);border-radius:12px;padding:14px 16px;font-weight:600;margin-bottom:14px}
 h2{font-size:21px;font-weight:800;color:var(--navy);margin:28px 0 12px;text-wrap:balance}
@@ -44,6 +45,7 @@ button,.btn{font:600 14px var(--font);border-radius:10px;border:1.5px solid var(
 .maplibregl-popup-content{font:400 13px/1.45 var(--font);color:var(--ink)}
 .pin-card{cursor:pointer}
 .tag{font:600 12px var(--font);color:var(--navy);background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap;pointer-events:none}
+.tag.kho{background:var(--navy);border-color:var(--navy);color:#fff}
 .tag.me{background:#d9480f;border-color:#d9480f;color:#fff}
 #list{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
@@ -131,13 +133,14 @@ h2{font-size:25px;margin:40px 0 16px}
   <p style="margin-top:12px">Giặt sạch hoặc lau sạch, gói gọn. Với quần áo, ghi ngoài túi: <b>nam, nữ hay trẻ em</b>.</p>
 
   <div class="join">
-    <h2>Bạn muốn làm một trạm?</h2>
+    <h2>Bạn muốn trở thành một trạm nhận hàng của Thanh Xuân?</h2>
     <p>Tụi mình đang cần thêm bạn giữ trạm. Chỉ cần một góc nhỏ để đồ và vài khung giờ nhận trong tuần.</p>
     <a class="btn" id="join" target="_blank" rel="noopener" href="https://zalo.me/0345047978">Đăng ký làm trạm qua Zalo</a>
     <p class="small">Zalo: 0345 047 978</p>
   </div>
 </main>
-<footer class="wrap"><p class="motto">“Năm mới làm điều hay, ý nghĩa luôn đong đầy”</p>Đoàn tình nguyện Thanh Xuân · Quảng Trị 2027</footer>
+<footer class="wrap"><p class="motto">Cảm ơn bạn đã chạm tới tận cuối trang! Đồ cũ của bạn đang háo hức đi ăn Tết lắm rồi đó 🧳🌸</p>
+<p><a href="https://www.youtube.com/watch?v=Ux160bpXjjE" target="_blank" rel="noopener">🎵 Vừa soạn đồ vừa nghe “Ngày Tết Quê Em” cho có không khí</a></p>Đoàn tình nguyện Thanh Xuân · Quảng Trị 2027</footer>
 
 <dialog id="dlg"><p id="dlgtext"></p><button class="primary" id="close">Đã hiểu</button></dialog>
 
@@ -168,7 +171,8 @@ function toStations(text){
   return rows.map(r=>Object.fromEntries(names.map((h,i)=>[h,(r[i]||"").trim().normalize("NFC")])))
     .filter(o=>o.ten_tram&&o.cong_khai==="Có")
     .map(o=>{const m=o.toa_do.match(/^\(?\s*(-?\d+\.\d+)\s*[,;]\s*(-?\d+\.\d+)/);
-      return{n:o.ten_tram,a:o.khu_vuc,addr:o.dia_chi,lat:m?+m[1]:null,lng:m?+m[2]:null,h:o.gio_nhan,p:o.nguoi_giu,tel:o.so_dien_thoai,
+      const c=!m&&!o.dia_chi&&o.khu_vuc==="Quận 8"?[10.7404,106.6665]:null;
+      return{n:o.ten_tram,a:o.khu_vuc,addr:o.dia_chi,approx:!!c,lat:m?+m[1]:c?c[0]:null,lng:m?+m[2]:c?c[1]:null,h:o.gio_nhan,p:o.nguoi_giu,tel:o.so_dien_thoai,
         s:o.trang_thai==="Đang nhận"?"ok":o.trang_thai==="Sắp đầy"?"warn":"off"}});
 }
 function dirDest(s){return s.addr?encodeURIComponent(s.addr.replace(/\([^)]*\)/g,"").trim()+", Hồ Chí Minh"):s.lat+","+s.lng}
@@ -176,7 +180,7 @@ function actions(s){
   if(s.s==="off")return"";
   const num=s.tel.split(/[\/,;]/)[0].replace(/[\s.\-]/g,""),real=/^(0|\+84)\d{9}$/.test(num);
   const dest=dirDest(s);
-  return `<div class="actions">`+(s.addr||s.lat!==null?`<a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${dest}">Chỉ đường</a>`:"")+
+  return `<div class="actions">`+(s.addr||(s.lat!==null&&!s.approx)?`<a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${dest}">Chỉ đường</a>`:"")+
     (real?`<a class="btn" target="_blank" rel="noopener" href="https://zalo.me/${num.replace("+84","0")}">Zalo</a><a class="btn" href="tel:${num}">Gọi</a>`
          :`<button data-call="zalo">Zalo</button><button data-call="tel">Gọi</button>`)+`</div>`;
 }
@@ -197,9 +201,9 @@ function drawMap(list,near){
   const box=new maplibregl.LngLatBounds();
   list.forEach((s,i)=>{
     if(s.lat===null)return;
-    const pop=new maplibregl.Popup({offset:32}).setHTML(`<b>${esc(s.n)}</b><br>${ST[s.s]} · ${esc(s.h)}`+(s.s==="off"?"":`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${dirDest(s)}">Chỉ đường</a>`));
-    const m=new maplibregl.Marker({color:near&&i===0?"#ffc830":s.s==="off"?"#9aa1b1":"#0b2a7a"}).setLngLat([s.lng,s.lat]).setPopup(pop).addTo(map);
-    markers.push(m);popups[i]=m;tag(s.n.startsWith("Kho")?"Kho":s.a,s.lng,s.lat,"tag");box.extend([s.lng,s.lat]);
+    const pop=new maplibregl.Popup({offset:32}).setHTML(`<b>${esc(s.n)}</b><br>${ST[s.s]} · ${esc(s.h)}`+(s.approx?"<br>Vị trí tương đối, nhắn Zalo để nhận địa chỉ":s.s==="off"?"":`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${dirDest(s)}">Chỉ đường</a>`));
+    const m=new maplibregl.Marker({scale:s.n.startsWith("Kho")?1.3:1,color:near&&i===0?"#ffc830":s.s==="off"?"#9aa1b1":"#0b2a7a"}).setLngLat([s.lng,s.lat]).setPopup(pop).addTo(map);
+    markers.push(m);popups[i]=m;const kho=s.n.startsWith("Kho");tag(kho?"★ Kho Thanh Xuân":s.a,s.lng,s.lat,kho?"tag kho":"tag");box.extend([s.lng,s.lat]);
   });
   if(here){
     markers.push(new maplibregl.Marker({color:"#d9480f"}).setLngLat([here[1],here[0]]).setPopup(new maplibregl.Popup({offset:32}).setText("Bạn ở đây")).addTo(map));
@@ -222,8 +226,8 @@ function draw(){
   const near=here&&list[0]&&list[0].d!==null&&list[0].s!=="off"?list[0]:null;
   $("list").innerHTML=note?`<p class="card">${note}</p>`:list.map((s,i)=>`<article class="card pin-card${near&&i===0?" near":""}" data-i="${i}">
     <div class="top"><h3>${esc(s.n)}</h3><span class="pill ${s.s}">${ST[s.s]}</span></div>
-    ${s.d!==null?`<p class="dist">${near&&i===0?"Gần bạn nhất · ":""}khoảng ${s.d.toFixed(1)} km đường chim bay</p>`:""}
-    <dl><dt>Địa chỉ</dt><dd>${s.addr?esc(s.addr):"Sẽ cập nhật"}</dd><dt>Giờ nhận</dt><dd>${esc(s.h)}</dd><dt>Liên hệ</dt><dd>${esc(s.p)} · ${esc(s.tel)}</dd></dl>
+    ${s.d!==null?`<p class="dist">${near&&i===0?"Gần bạn nhất · ":""}khoảng ${s.d.toFixed(1)} km đường chim bay${s.approx?" (tính từ trung tâm quận)":""}</p>`:""}
+    <dl><dt>Địa chỉ</dt><dd>${s.addr?esc(s.addr):"Nhắn Zalo để nhận địa chỉ"}</dd><dt>Giờ nhận</dt><dd>${esc(s.h)}</dd><dt>Liên hệ</dt><dd>${esc(s.p)} · ${esc(s.tel)}</dd></dl>
     ${actions(s)}
   </article>`).join("");
   drawMap(list,near);
