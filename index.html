@@ -164,6 +164,8 @@ function parseCSV(t){
   if(v||row.length){row.push(v);rows.push(row)}
   return rows;
 }
+// Vị trí dự phòng khi Sheet thiếu toa_do, nhận theo địa chỉ
+const KNOWN=[["133A Nơ Trang Long",10.812124,106.695694],["72/12 Huỳnh Văn Nghệ",10.830409,106.637212],["10 Mỹ Giang 1B",10.723,106.7172],["28A/8 Dương Bá Trạc",10.75,106.6875],["64/5 Ngô Thì Nhậm",11.9303,108.4207]];
 function toStations(text){
   const[head,...rows]=parseCSV(text.replace(/^\uFEFF/,""));
   const names=head.map(h=>h.trim());
@@ -171,8 +173,9 @@ function toStations(text){
   return rows.map(r=>Object.fromEntries(names.map((h,i)=>[h,(r[i]||"").trim().normalize("NFC")])))
     .filter(o=>o.ten_tram&&o.cong_khai==="Có")
     .map(o=>{const m=o.toa_do.match(/^\(?\s*(-?\d+\.\d+)\s*[,;]\s*(-?\d+\.\d+)/);
+      const k=!m&&KNOWN.find(x=>o.dia_chi.includes(x[0]));
       const c=!m&&!o.dia_chi&&o.khu_vuc==="Quận 8"?[10.7404,106.6665]:null;
-      return{n:o.ten_tram,a:o.khu_vuc,addr:o.dia_chi,approx:!!c,lat:m?+m[1]:c?c[0]:null,lng:m?+m[2]:c?c[1]:null,h:o.gio_nhan,p:o.nguoi_giu,tel:o.so_dien_thoai,
+      return{n:o.ten_tram,a:o.khu_vuc,addr:o.dia_chi,approx:!!c,lat:m?+m[1]:k?k[1]:c?c[0]:null,lng:m?+m[2]:k?k[2]:c?c[1]:null,h:o.gio_nhan,p:o.nguoi_giu,tel:o.so_dien_thoai,
         s:o.trang_thai==="Đang nhận"?"ok":o.trang_thai==="Sắp đầy"?"warn":"off"}});
 }
 function dirDest(s){if(!s.addr)return s.lat+","+s.lng;const a=s.addr.replace(/\([^)]*\)/g,"").trim();return encodeURIComponent(/Thành phố|Tỉnh|Hồ Chí Minh/i.test(a)?a:a+", Hồ Chí Minh")}
